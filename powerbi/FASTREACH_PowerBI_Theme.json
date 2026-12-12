@@ -1,0 +1,69 @@
+{
+  "name": "FASTREACH Delivery ERP",
+  "dataColors": [
+    "#17324D",
+    "#0F766E",
+    "#16A34A",
+    "#F59E0B",
+    "#DC2626",
+    "#2563EB",
+    "#7C3AED",
+    "#0891B2"
+  ],
+  "background": "#F7FAFC",
+  "foreground": "#1F2937",
+  "tableAccent": "#0F766E",
+  "good": "#16A34A",
+  "neutral": "#F59E0B",
+  "bad": "#DC2626",
+  "visualStyles": {
+    "*": {
+      "*": [
+        {
+          "fontFamily": "Segoe UI",
+          "fontSize": 10
+        }
+      ]
+    },
+    "page": {
+      "*": [
+        {
+          "background": [
+            {
+              "color": {
+                "solid": {
+                  "color": "#F7FAFC"
+                }
+              },
+              "transparency": 0
+            }
+          ]
+        }
+      ]
+    },
+    "card": {
+      "*": [
+        {
+          "background": [
+            {
+              "color": {
+                "solid": {
+                  "color": "#FFFFFF"
+                }
+              }
+            }
+          ],
+          "title": [
+            {
+              "fontColor": {
+                "solid": {
+                  "color": "#17324D"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

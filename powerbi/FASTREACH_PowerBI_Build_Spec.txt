@@ -1,0 +1,143 @@
+FASTREACH — POWER BI BUILD SPECIFICATION
+
+1) IMPORT
+Get Data > Excel > Saudi_Delivery_Mini_ERP_Pro.xlsx
+Load:
+Customers
+Drivers
+Vehicles
+Orders
+COD
+Revenue
+Expenses
+Fuel
+Maintenance
+Driver_Settlements
+Invoices
+Accounts
+Journal_Entries
+
+2) DATE TABLE
+Create Calendar from the DAX file and mark Calendar[Date] as the Date table.
+
+3) RELATIONSHIPS
+Customers[CustomerID] 1:* Orders[CustomerID]
+Drivers[DriverID] 1:* Orders[DriverID]
+Vehicles[VehicleID] 1:* Orders[VehicleID]
+Orders[OrderID] 1:* COD[OrderID]
+Orders[OrderID] 1:* Revenue[OrderID]
+Drivers[DriverID] 1:* Driver_Settlements[DriverID]
+Vehicles[VehicleID] 1:* Fuel[VehicleID]
+Vehicles[VehicleID] 1:* Maintenance[VehicleID]
+Customers[CustomerID] 1:* Invoices[CustomerID]
+
+For production, use dimension tables as the one-side and fact tables as the many-side. Avoid unnecessary bi-directional filtering.
+
+4) PAGE 1 — EXECUTIVE OVERVIEW
+Top KPI cards:
+Total Orders
+Delivered Orders
+Success Rate
+Total Revenue
+Total Expenses
+Net Profit
+Profit Margin
+Pending COD
+
+Visuals:
+- Monthly Orders vs Delivered: clustered column + line
+- Revenue vs Expenses vs Profit: column/line
+- Orders by City: donut or bar
+- Top 5 Drivers: bar
+- Top 5 Customers by Revenue: bar
+- COD Collection: donut
+Slicers:
+Date, City, Vehicle Type, Customer, Driver, Order Status
+
+5) PAGE 2 — ORDERS & OPERATIONS
+KPIs:
+Total Orders, Delivered, Returned, Failed, Success Rate, Average Delivery Time
+Visuals:
+- Orders by day/month
+- Status distribution
+- Orders by city
+- Average delivery time by city
+- Service type mix
+- Failure/return reasons if added later
+Drillthrough target: Order details
+
+6) PAGE 3 — DRIVER PERFORMANCE
+KPIs:
+Active Drivers, Delivered Orders Per Active Driver, Average Delivery Time, On Time Rate
+Visuals:
+- Driver ranking
+- Delivered vs Returned vs Failed by driver
+- Success rate by driver
+- Delivery time by driver
+- Driver earnings/commission
+Drillthrough target: Driver detail
+
+7) PAGE 4 — FLEET
+KPIs:
+Total Vehicles, Active Vehicles, Maintenance Vehicles, Fuel Cost, Maintenance Cost
+Visuals:
+- Vehicle cost ranking
+- Fuel cost by vehicle
+- Maintenance cost by vehicle
+- Cost by vehicle type
+- Vehicle status
+- Fuel liters trend
+
+8) PAGE 5 — FINANCE
+KPIs:
+Revenue, Expenses, Net Profit, Profit Margin, Revenue Per Delivered Order, Cost Per Order
+Visuals:
+- Revenue vs expenses by month
+- Profit trend
+- Revenue breakdown
+- Expense breakdown
+- Expense by city
+- Profitability trend
+
+9) PAGE 6 — COD
+KPIs:
+Total COD, Collected COD, Pending COD, Collection Rate
+Visuals:
+- Collected vs pending
+- Pending COD by driver
+- Pending COD by customer
+- COD trend
+Add a conditional indicator:
+HIGH if pending > 30,000 SAR
+MEDIUM if > 15,000 SAR
+LOW otherwise
+
+10) PAGE 7 — CUSTOMERS
+KPIs:
+Customers, Invoice Amount, Paid Invoices, Pending Invoices
+Visuals:
+- Orders by customer
+- Revenue by customer
+- Invoice amount
+- Payment status
+- City/customer matrix
+
+11) DESIGN
+Canvas: 16:9
+Background: #F7FAFC
+Main brand: dark navy + teal
+Use white cards with subtle borders.
+Keep each page to 6–10 meaningful visuals.
+Use consistent title hierarchy.
+Put slicers in one horizontal band.
+Use tooltips and drillthrough instead of overcrowding pages.
+
+12) FINAL QA
+Check:
+Revenue - Expenses = Net Profit
+Delivered + Returned + Failed = Total Orders
+Collected COD + Pending COD = Total COD
+All relationships use matching IDs
+No duplicate primary IDs
+No blank IDs in fact tables
+Date slicers affect all intended visuals

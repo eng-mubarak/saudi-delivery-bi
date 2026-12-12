@@ -1,0 +1,105 @@
+-- FASTREACH DELIVERY MINI ERP — POWER BI DAX
+-- Create a Date table first:
+Calendar =
+ADDCOLUMNS(
+    CALENDAR(DATE(2026,1,1), DATE(2026,12,31)),
+    "Year", YEAR([Date]),
+    "Month No", MONTH([Date]),
+    "Month", FORMAT([Date], "MMM"),
+    "Year Month", FORMAT([Date], "YYYY-MM"),
+    "Quarter", "Q" & FORMAT([Date], "Q")
+)
+
+-- Core operations
+Total Orders = COUNTROWS(Orders)
+Delivered Orders = CALCULATE([Total Orders], Orders[Status] = "Delivered")
+Returned Orders = CALCULATE([Total Orders], Orders[Status] = "Returned")
+Failed Orders = CALCULATE([Total Orders], Orders[Status] = "Failed")
+Success Rate = DIVIDE([Delivered Orders], [Total Orders], 0)
+Return Rate = DIVIDE([Returned Orders], [Total Orders], 0)
+Failure Rate = DIVIDE([Failed Orders], [Total Orders], 0)
+
+-- Finance
+Total Revenue = SUM(Revenue[Amount])
+Total Expenses = SUM(Expenses[Amount])
+Net Profit = [Total Revenue] - [Total Expenses]
+Profit Margin = DIVIDE([Net Profit], [Total Revenue], 0)
+Revenue Per Delivered Order = DIVIDE([Total Revenue], [Delivered Orders], 0)
+Cost Per Order = DIVIDE([Total Expenses], [Total Orders], 0)
+
+-- COD
+Total COD = SUM(COD[CODAmount])
+Collected COD = SUM(COD[CollectedAmount])
+Pending COD = SUM(COD[PendingAmount])
+COD Collection Rate = DIVIDE([Collected COD], [Total COD], 0)
+
+-- Delivery quality
+Average Delivery Time = AVERAGE(Orders[DeliveryMinutes])
+On Time Orders =
+CALCULATE(
+    [Delivered Orders],
+    Orders[DeliveryMinutes] <= 45
+)
+On Time Rate = DIVIDE([On Time Orders], [Delivered Orders], 0)
+
+-- Fleet
+Fuel Cost = SUM(Fuel[FuelCost])
+Maintenance Cost = SUM(Maintenance[Cost])
+Fleet Operating Cost = [Fuel Cost] + [Maintenance Cost]
+Fuel Cost Per Order = DIVIDE([Fuel Cost], [Total Orders], 0)
+
+-- Drivers
+Active Drivers = CALCULATE(COUNTROWS(Drivers), Drivers[Status] = "Active")
+Delivered Orders Per Active Driver = DIVIDE([Delivered Orders], [Active Drivers], 0)
+Driver Commission = SUM(Driver_Settlements[Commission])
+Driver Gross Pay = SUM(Driver_Settlements[GrossPay])
+
+-- Customers / billing
+Invoice Amount = SUM(Invoices[InvoiceAmount])
+Pending Invoices =
+CALCULATE(
+    [Invoice Amount],
+    Invoices[PaymentStatus] = "Pending"
+)
+Paid Invoices =
+CALCULATE(
+    [Invoice Amount],
+    Invoices[PaymentStatus] = "Paid"
+)
+
+-- Trends
+Revenue Previous Month =
+CALCULATE(
+    [Total Revenue],
+    DATEADD(Calendar[Date], -1, MONTH)
+)
+Revenue MoM % =
+DIVIDE(
+    [Total Revenue] - [Revenue Previous Month],
+    [Revenue Previous Month],
+    0
+)
+
+Profit Previous Month =
+CALCULATE(
+    [Net Profit],
+    DATEADD(Calendar[Date], -1, MONTH)
+)
+Profit MoM % =
+DIVIDE(
+    [Net Profit] - [Profit Previous Month],
+    [Profit Previous Month],
+    0
+)
+
+-- Management flags
+COD Risk =
+IF([Pending COD] > 30000, "HIGH", IF([Pending COD] > 15000, "MEDIUM", "LOW"))
+
+Operations Health =
+SWITCH(
+    TRUE(),
+    [Success Rate] >= 0.95 && [On Time Rate] >= 0.90, "Excellent",
+    [Success Rate] >= 0.90 && [On Time Rate] >= 0.80, "Good",
+    "Needs Attention"
+)
