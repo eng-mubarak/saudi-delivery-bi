@@ -47,6 +47,24 @@ The Power BI report — driver performance against delivery success:
 
 The dataset is generated demo data, not a real company's books. The dashboard is honest about what that data shows — including a negative margin — because the point of the exercise is the model and the reporting, not a flattering screenshot.
 
+## Reproducing the numbers
+
+`analysis/analyze.py` reads the workbook with pandas and recomputes every KPI on the dashboard, so the figures are checkable rather than only visible in a screenshot.
+
+```bash
+python3 analysis/analyze.py
+```
+
+It writes `analysis/output/kpis.json`, three ranking CSVs (city, driver, expense category) and a monthly orders chart.
+
+### One finding worth knowing
+
+The script checks the numbers against each other, and they do not fully reconcile. The `Revenue` sheet posts **delivery fees only** (22,590 SAR across 1,329 rows), while the order value sits separately in `Orders` (322,400 SAR across 1,200 orders) and is never posted to Revenue. Operating costs in `Expenses` total 865,688 SAR, dominated by salaries.
+
+So the margin on the dashboard, -3732%, is fees minus all operating costs. Counting order value as revenue instead gives -168%. Either way the demo dataset spends far more than it earns: it was generated to exercise the model and the reporting, not to describe a solvent company.
+
+That is a property of the demo data, not of the model. Point the same measures at real ledgers and the reporting layer works as designed. It is written down here rather than quietly fixed, because a report nobody has reconciled is the thing that gets you into trouble.
+
 ## Opening it
 
 - **Dashboard:** double-click `dashboard/FASTREACH_Final_Dashboard.html`, or open it in any browser.

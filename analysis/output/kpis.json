@@ -1,0 +1,15 @@
+{
+  "total_orders": 1200,
+  "delivered_orders": 780,
+  "success_rate": 0.65,
+  "total_revenue_sar": 22589.6,
+  "total_expenses_sar": 865688.0,
+  "net_profit_sar": -843098.4,
+  "profit_margin": -37.3224,
+  "cod_collected_sar": 140360.0,
+  "cod_pending_sar": 84740.0,
+  "avg_delivery_minutes": 41.7,
+  "order_value_in_orders_sheet_sar": 322400.0,
+  "delivery_fees_in_orders_sheet_sar": 30105.0,
+  "margin_if_order_value_counted_as_revenue": -1.6851
+}
