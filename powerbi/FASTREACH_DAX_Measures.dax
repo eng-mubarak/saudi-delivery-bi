@@ -1,0 +1,355 @@
+-- =====================================================================
+--  FASTREACH DELIVERY — MINI ERP  ::  COMPLETE DAX LIBRARY
+--  For Power BI Desktop. Every measure below is ready to paste as-is.
+--
+--  HOW TO USE
+--    1. Create the Calendar table first (block 00: Modeling > New table).
+--    2. Then create each measure: Home > New measure > paste ONE block > Enter.
+--       The name of each block is the measure name.
+--    3. Set the display format shown in the "-- format:" line above each block
+--       (Measure tools > Format).
+--
+--  Table names used here are exactly the sheet names of the workbook:
+--  Orders, COD, Revenue, Expenses, Fuel, Maintenance, Invoices,
+--  Driver_Settlements, Journal_Entries, Customers, Drivers, Vehicles, Accounts
+-- =====================================================================
+
+
+-- =====================================================================
+-- 00. CALENDAR  (Modeling > New table — NOT a measure)
+-- =====================================================================
+Calendar =
+VAR FirstDate = DATE ( 2026, 1, 1 )
+VAR LastDate  = DATE ( 2026, 12, 31 )
+RETURN
+ADDCOLUMNS (
+    CALENDAR ( FirstDate, LastDate ),
+    "Year",       YEAR ( [Date] ),
+    "Month No",   MONTH ( [Date] ),
+    "Month",      FORMAT ( [Date], "MMM" ),
+    "Month Year", FORMAT ( [Date], "MMM YYYY" ),
+    "Year Month", FORMAT ( [Date], "YYYY-MM" ),
+    "Quarter",    "Q" & QUARTER ( [Date] ),
+    "Day",        DAY ( [Date] ),
+    "Weekday",    FORMAT ( [Date], "ddd" ),
+    "Weekday No", WEEKDAY ( [Date], 2 ),
+    "Is Weekend", IF ( WEEKDAY ( [Date], 2 ) >= 6, "Weekend", "Weekday" )
+)
+
+
+-- =====================================================================
+-- 01. ORDERS & OPERATIONS
+-- =====================================================================
+
+-- format: whole number
+Total Orders = COUNTROWS ( Orders )
+
+-- format: whole number
+Delivered Orders = CALCULATE ( [Total Orders], Orders[Status] = "Delivered" )
+
+-- format: whole number
+Returned Orders = CALCULATE ( [Total Orders], Orders[Status] = "Returned" )
+
+-- format: whole number
+Failed Orders = CALCULATE ( [Total Orders], Orders[Status] = "Failed" )
+
+-- format: percentage, 1 decimal
+Success Rate = DIVIDE ( [Delivered Orders], [Total Orders] )
+
+-- format: percentage, 1 decimal
+Return Rate = DIVIDE ( [Returned Orders], [Total Orders] )
+
+-- format: percentage, 1 decimal
+Failure Rate = DIVIDE ( [Failed Orders], [Total Orders] )
+
+-- format: decimal, 2 places
+Average Delivery Time = AVERAGE ( Orders[DeliveryMinutes] )
+
+-- format: decimal, 2 places  (delivered orders only — failed/returned have no minutes)
+Average Delivery Time (Delivered) =
+CALCULATE ( AVERAGE ( Orders[DeliveryMinutes] ), Orders[Status] = "Delivered" )
+
+-- format: whole number  (a delivery under 45 minutes counts as on time)
+On Time Orders =
+CALCULATE (
+    [Delivered Orders],
+    FILTER ( Orders, Orders[DeliveryMinutes] <= 45 )
+)
+
+-- format: percentage, 1 decimal
+On Time Rate = DIVIDE ( [On Time Orders], [Delivered Orders] )
+
+-- format: whole number  (all orders are logged one row per delivery)
+Express Orders = CALCULATE ( [Total Orders], Orders[ServiceType] = "Express" )
+
+-- format: percentage, 1 decimal
+Express Share = DIVIDE ( [Express Orders], [Total Orders] )
+
+
+-- =====================================================================
+-- 02. ORDER VALUE  (what the customer's parcel is worth — not revenue)
+-- =====================================================================
+
+-- format: decimal, 2 places
+Total Order Value = SUM ( Orders[OrderValue] )
+
+-- format: decimal, 2 places
+Average Order Value = DIVIDE ( [Total Order Value], [Total Orders] )
+
+-- format: decimal, 2 places
+Delivery Fees In Orders = SUM ( Orders[DeliveryFee] )
+
+
+-- =====================================================================
+-- 03. FINANCE
+-- =====================================================================
+
+-- format: decimal, 2 places
+Total Revenue = SUM ( Revenue[Amount] )
+
+-- format: decimal, 2 places
+Total Expenses = SUM ( Expenses[Amount] )
+
+-- format: decimal, 2 places
+Net Profit = [Total Revenue] - [Total Expenses]
+
+-- format: percentage, 1 decimal
+Profit Margin = DIVIDE ( [Net Profit], [Total Revenue] )
+
+-- format: decimal, 2 places
+Revenue Per Delivered Order = DIVIDE ( [Total Revenue], [Delivered Orders] )
+
+-- format: decimal, 2 places
+Cost Per Order = DIVIDE ( [Total Expenses], [Total Orders] )
+
+-- format: decimal, 2 places
+Delivery Fee Revenue = CALCULATE ( [Total Revenue], Revenue[RevenueType] = "Delivery Fee" )
+
+-- format: decimal, 2 places
+COD Commission Revenue = CALCULATE ( [Total Revenue], Revenue[RevenueType] = "COD Commission" )
+
+-- format: percentage, 1 decimal
+COD Commission Share = DIVIDE ( [COD Commission Revenue], [Total Revenue] )
+
+-- format: decimal, 2 places
+Paid Expenses = CALCULATE ( [Total Expenses], Expenses[PaymentStatus] = "Paid" )
+
+-- format: decimal, 2 places
+Pending Expenses = CALCULATE ( [Total Expenses], Expenses[PaymentStatus] = "Pending" )
+
+-- format: decimal, 2 places
+Revenue Previous Month =
+CALCULATE ( [Total Revenue], DATEADD ( Calendar[Date], -1, MONTH ) )
+
+-- format: percentage, 1 decimal
+Revenue MoM % = DIVIDE ( [Total Revenue] - [Revenue Previous Month], [Revenue Previous Month] )
+
+-- format: decimal, 2 places
+Profit Previous Month =
+CALCULATE ( [Net Profit], DATEADD ( Calendar[Date], -1, MONTH ) )
+
+-- format: percentage, 1 decimal
+Profit MoM % = DIVIDE ( [Net Profit] - [Profit Previous Month], [Profit Previous Month] )
+
+-- format: decimal, 2 places
+-- The workbook posts delivery fees only to Revenue; order value sits in Orders.
+-- This measure shows the second reading, so the gap is visible instead of hidden.
+Profit If Order Value Counted = [Total Order Value] - [Total Expenses]
+
+-- format: percentage, 1 decimal
+Margin If Order Value Counted = DIVIDE ( [Profit If Order Value Counted], [Total Order Value] )
+
+-- format: decimal, 2 places
+Total Debit = SUM ( Journal_Entries[Debit] )
+
+-- format: decimal, 2 places
+Total Credit = SUM ( Journal_Entries[Credit] )
+
+-- format: text
+Ledger Balanced = IF ( [Total Debit] = [Total Credit], "Balanced", "Not balanced" )
+
+
+-- =====================================================================
+-- 04. COD  (cash on delivery)
+-- =====================================================================
+
+-- format: decimal, 2 places
+Total COD = SUM ( COD[CODAmount] )
+
+-- format: decimal, 2 places
+Collected COD = SUM ( COD[CollectedAmount] )
+
+-- format: decimal, 2 places
+Pending COD = SUM ( COD[PendingAmount] )
+
+-- format: percentage, 1 decimal
+COD Collection Rate = DIVIDE ( [Collected COD], [Total COD] )
+
+-- format: whole number
+Pending COD Orders = CALCULATE ( COUNTROWS ( COD ), COD[SettlementStatus] = "Pending" )
+
+-- format: whole number
+Settled COD Orders = CALCULATE ( COUNTROWS ( COD ), COD[SettlementStatus] = "Settled" )
+
+-- format: text  (drives the conditional colour on the COD page)
+COD Risk =
+SWITCH (
+    TRUE (),
+    [Pending COD] > 30000, "HIGH",
+    [Pending COD] > 15000, "MEDIUM",
+    "LOW"
+)
+
+
+-- =====================================================================
+-- 05. FLEET
+-- =====================================================================
+
+-- format: whole number
+Total Vehicles = COUNTROWS ( Vehicles )
+
+-- format: whole number
+Active Vehicles = CALCULATE ( COUNTROWS ( Vehicles ), Vehicles[Status] = "Active" )
+
+-- format: whole number
+Maintenance Vehicles = CALCULATE ( COUNTROWS ( Vehicles ), Vehicles[Status] = "Maintenance" )
+
+-- format: decimal, 2 places
+Fuel Cost = SUM ( Fuel[FuelCost] )
+
+-- format: decimal, 2 places
+Maintenance Cost = SUM ( Maintenance[Cost] )
+
+-- format: decimal, 2 places
+Fleet Operating Cost = [Fuel Cost] + [Maintenance Cost]
+
+-- format: decimal, 2 places
+Fuel Cost Per Order = DIVIDE ( [Fuel Cost], [Total Orders] )
+
+-- format: decimal, 2 places
+Fleet Cost Per Order = DIVIDE ( [Fleet Operating Cost], [Total Orders] )
+
+-- format: decimal, 2 places
+Fleet Cost Per Delivered Order = DIVIDE ( [Fleet Operating Cost], [Delivered Orders] )
+
+-- format: decimal, 2 places
+Total Liters = SUM ( Fuel[Liters] )
+
+-- format: decimal, 2 places
+Average Fuel Price = DIVIDE ( [Fuel Cost], [Total Liters] )
+
+-- format: whole number
+Scheduled Maintenance = CALCULATE ( COUNTROWS ( Maintenance ), Maintenance[Status] = "Scheduled" )
+
+-- format: decimal, 2 places
+Maintenance Cost Per Vehicle = DIVIDE ( [Maintenance Cost], [Total Vehicles] )
+
+
+-- =====================================================================
+-- 06. DRIVERS
+-- =====================================================================
+
+-- format: whole number
+Active Drivers = CALCULATE ( COUNTROWS ( Drivers ), Drivers[Status] = "Active" )
+
+-- format: decimal, 2 places
+Delivered Orders Per Active Driver = DIVIDE ( [Delivered Orders], [Active Drivers] )
+
+-- format: decimal, 2 places
+Driver Base Salary = SUM ( Driver_Settlements[BaseSalary] )
+
+-- format: decimal, 2 places
+Driver Commission = SUM ( Driver_Settlements[Commission] )
+
+-- format: decimal, 2 places
+Driver Gross Pay = SUM ( Driver_Settlements[GrossPay] )
+
+-- format: decimal, 2 places
+Pending Payroll =
+CALCULATE ( [Driver Gross Pay], Driver_Settlements[PaymentStatus] = "Pending" )
+
+-- format: decimal, 2 places
+Paid Payroll = CALCULATE ( [Driver Gross Pay], Driver_Settlements[PaymentStatus] = "Paid" )
+
+-- format: whole number
+Driver Rank = RANKX ( ALLSELECTED ( Drivers[DriverName] ), [Delivered Orders],, DESC )
+
+-- format: text  (put this in a visual filter to show only the best five)
+Is Top 5 Driver = IF ( [Driver Rank] <= 5, "Top 5", "Other" )
+
+-- format: decimal, 2 places
+Driver COD Pending = CALCULATE ( [Pending COD] )
+
+
+-- =====================================================================
+-- 07. CUSTOMERS & INVOICES
+-- =====================================================================
+
+-- format: whole number
+Total Customers = COUNTROWS ( Customers )
+
+-- format: whole number
+Active Customers = CALCULATE ( COUNTROWS ( Customers ), Customers[Status] = "Active" )
+
+-- format: decimal, 2 places
+Invoice Amount = SUM ( Invoices[InvoiceAmount] )
+
+-- format: decimal, 2 places
+Paid Invoices = CALCULATE ( [Invoice Amount], Invoices[PaymentStatus] = "Paid" )
+
+-- format: decimal, 2 places
+Pending Invoices = CALCULATE ( [Invoice Amount], Invoices[PaymentStatus] = "Pending" )
+
+-- format: percentage, 1 decimal
+Invoice Collection Rate = DIVIDE ( [Paid Invoices], [Invoice Amount] )
+
+-- format: decimal, 2 places
+Revenue Per Customer = DIVIDE ( [Total Revenue], [Total Customers] )
+
+-- format: whole number
+Customer Rank = RANKX ( ALLSELECTED ( Customers[CustomerName] ), [Total Revenue],, DESC )
+
+-- format: text
+Is Top 5 Customer = IF ( [Customer Rank] <= 5, "Top 5", "Other" )
+
+-- format: percentage, 1 decimal
+Customer Share Of Revenue =
+DIVIDE ( [Total Revenue], CALCULATE ( [Total Revenue], ALLSELECTED ( Customers[CustomerName] ) ) )
+
+
+-- =====================================================================
+-- 08. MANAGEMENT FLAGS  (cards on page 1)
+-- =====================================================================
+
+-- format: text
+Operations Health =
+SWITCH (
+    TRUE (),
+    [Success Rate] >= 0.95 && [On Time Rate] >= 0.90, "Excellent",
+    [Success Rate] >= 0.90 && [On Time Rate] >= 0.80, "Good",
+    "Needs Attention"
+)
+
+-- format: text
+Profit Status = IF ( [Net Profit] >= 0, "Profit", "Loss" )
+
+
+-- =====================================================================
+-- 09. QA CHECKS  (from the build spec, page 12 — drop these on a card)
+-- =====================================================================
+
+-- format: text
+QA Status Split =
+IF ( [Delivered Orders] + [Returned Orders] + [Failed Orders] = [Total Orders], "OK", "Check" )
+
+-- format: text
+QA COD Split = IF ( [Collected COD] + [Pending COD] = [Total COD], "OK", "Check" )
+
+-- format: text
+QA Profit = IF ( [Total Revenue] - [Total Expenses] = [Net Profit], "OK", "Check" )
+
+-- format: whole number  (should be 0 — proves every fact row finds its order)
+Orders Without Revenue =
+COUNTROWS (
+    FILTER ( Orders, NOT CONTAINSROW ( VALUES ( Revenue[OrderID] ), Orders[OrderID] ) )
+)

@@ -19,8 +19,8 @@ The Power BI report — driver performance against delivery success:
 | Folder | Contents |
 |---|---|
 | `excel/` | Two workbooks: `_Pro` (18 sheets, the full model) and `_Mobile` (a lighter version) |
-| `powerbi/` | `Build_Spec.txt` (page-by-page visual spec), `DAX.txt` (every measure), `Theme.json` (report theme) |
-| `dashboard/` | `FASTREACH_Final_Dashboard.html` — a self-contained HTML preview of the dashboard, opens in any browser |
+| `powerbi/` | `FASTREACH_PowerBI_Build_Spec.txt` (page-by-page visual spec), `FASTREACH_DAX_Measures.dax` (the full measure library, ready to paste), `FASTREACH_PowerQuery_Load.pq` (typed Power Query load scripts), `FASTREACH_PowerBI_Theme.json` (report theme), `BUILD_GUIDE_AR.md` (step-by-step build guide in Arabic) |
+| `dashboard/` | `FASTREACH_Dashboard.html` — the dashboard as one self-contained file: eight pages of KPIs and charts, no server, no internet. `build_dashboard.py` regenerates it from the workbook |
 
 ## The data model
 
@@ -67,6 +67,6 @@ That is a property of the demo data, not of the model. Point the same measures a
 
 ## Opening it
 
-- **Dashboard:** double-click `dashboard/FASTREACH_Final_Dashboard.html`, or open it in any browser.
-- **Power BI:** open `excel/Saudi_Delivery_Mini_ERP_Pro.xlsx` in Power BI Desktop, then follow `powerbi/Build_Spec.txt` — load the tables, build the Calendar, set the relationships, paste in the measures from `DAX.txt`, import `Theme.json`, and lay out the pages.
+- **Dashboard (one click):** double-click `dashboard/FASTREACH_Dashboard.html`. Every KPI and chart is already rendered inside the file, computed from the workbook by `build_dashboard.py`; it needs no server, no internet and no Power BI. Tabs across the top: Executive overview, Orders & operations, Driver performance, Fleet, Finance, COD, Customers.
+- **Power BI:** open `excel/Saudi_Delivery_Mini_ERP_Pro.xlsx` in Power BI Desktop and follow `powerbi/BUILD_GUIDE_AR.md` (Arabic, numbered, about fifteen minutes). It walks through the load, the typed Power Query scripts, the Calendar table, the eighteen relationships, pasting the measures from `FASTREACH_DAX_Measures.dax`, importing `FASTREACH_PowerBI_Theme.json`, and the page layout in `FASTREACH_PowerBI_Build_Spec.txt`. It ends with the expected numbers to check against: 1,200 orders, 780 delivered, 22,589.60 revenue, 865,688 expenses, 84,740 pending COD, 41.7 minutes average delivery.
 - **Excel:** the `_Pro` workbook has a `HOME` sheet and an `Executive_Dashboard` sheet with live formulas.
